@@ -1,0 +1,18 @@
+---
+description: Precheck before building anything that might already exist.
+alwaysApply: true
+---
+
+Before writing a new helper/util/module, adding a dependency, or implementing a
+general capability (rate limiting, retries, caching, file watching, parsing, etc.),
+check in this order and stop at the first that fits:
+
+1. Already in this codebase? Grep for it by name and concept → reuse it.
+2. Already an installed/declared dependency? Read pyproject.toml / requirements.txt
+   (and `pip list`) → use it.
+3. Python stdlib covers it? → use it, no dependency.
+4. Otherwise search live registries: `overbuild-search "<capability>" --lang python`
+   (prints JSON candidates) → recommend the best maintained package + install command.
+5. Only if nothing fits, build the SMALLEST version — not a framework.
+
+Skip this for bespoke domain logic. Recommend reuse over rebuild; keep it brief.

@@ -9,16 +9,10 @@ description = "Before you build, check if it already exists."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "anthropic>=0.66.0",
     "cachetools>=5.5.0",
     "click>=8.1.0",
-    "fastapi>=0.115.0",
     "httpx>=0.27.0",
-    "mcp>=1.0.0",
     "pydantic>=2.10.0",
-    "pydantic-settings>=2.6.0",
-    "structlog>=24.4.0",
-    "uvicorn[standard]>=0.32.0",
 ]
 
 [project.optional-dependencies]
@@ -29,12 +23,9 @@ dev = [
     "respx>=0.22.0",
     "ruff>=0.8.0",
 ]
-redis = [
-    "redis>=5.2.0",
-]
 
 [project.scripts]
-overbuild = "overbuild.cli:main"
+overbuild-search = "overbuild.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/overbuild"]
@@ -55,7 +46,3 @@ testpaths = ["tests"]
 python_version = "3.11"
 strict = true
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["overbuild.mcp.server"]
-ignore_errors = true

@@ -1,31 +1,16 @@
 import pytest
 
-from overbuild.api.models import ParsedIntent, SearchResult, SearchSource
+from overbuild.models import SearchResult, SearchSource
 from overbuild.search.aggregator import _sanitize_error, deduplicate_and_rank, search_all_sources
 
 
-def _parsed() -> ParsedIntent:
-    return ParsedIntent(
-        problem_summary="rate limit",
-        target_language="python",
-        domain="web-backend",
-        keywords=["rate", "limit", "fastapi"],
-        os_relevant=False,
-        expected_complexity=3,
-        search_queries=["fastapi rate limiter", "python rate limit package"],
-        potential_one_liner=None,
-    )
-
-
 def test_deduplicate_and_rank() -> None:
-    parsed = _parsed()
     results = [
         SearchResult(
             source=SearchSource.GITHUB,
             name="slowapi",
             description="FastAPI rate limiter package",
             url="https://github.com/laurentS/slowapi",
-            relevance_score=0.0,
             stars=3200,
             is_maintained=True,
             language="python",
@@ -35,13 +20,12 @@ def test_deduplicate_and_rank() -> None:
             name="slowapi",
             description="duplicate",
             url="https://github.com/laurentS/slowapi/",
-            relevance_score=0.0,
             stars=3000,
             is_maintained=True,
             language="python",
         ),
     ]
-    ranked = deduplicate_and_rank(results, parsed)
+    ranked = deduplicate_and_rank(results, keywords=["rate", "limit", "fastapi"], language="python")
     assert len(ranked) == 1
     assert ranked[0].relevance_score > 0.5
 
@@ -65,11 +49,10 @@ async def test_search_all_sources_tolerates_failures(monkeypatch) -> None:  # ty
         _ = query, language
         return [
             SearchResult(
-                source=SearchSource.GITHUB,
+                source=SearchSource.ECOSYSTEMS,
                 name="slowapi",
                 description="FastAPI rate limiter",
-                url="https://github.com/laurentS/slowapi",
-                relevance_score=0.0,
+                url="https://pypi.org/project/slowapi",
                 stars=1000,
             )
         ]
@@ -78,16 +61,10 @@ async def test_search_all_sources_tolerates_failures(monkeypatch) -> None:  # ty
         _ = query, language
         raise RuntimeError("provider failed")
 
-    monkeypatch.setattr("overbuild.search.aggregator.search_librariesio", fake_ok)
-    monkeypatch.setattr("overbuild.search.aggregator.search_github", fake_fail)
-    monkeypatch.setattr("overbuild.search.aggregator.search_stackoverflow", fake_ok)
     monkeypatch.setattr("overbuild.search.aggregator.search_ecosystems", fake_ok)
+    monkeypatch.setattr("overbuild.search.aggregator.search_github", fake_fail)
 
-    results, sources = await search_all_sources(
-        queries=["fastapi rate limiter"],
-        keywords=["fastapi", "rate", "limiter"],
-        language="python",
-        os_relevant=False,
-    )
-    assert len(results) == 3
+    results, sources = await search_all_sources("fastapi rate limiter", "python")
+    assert len(results) == 1
     assert SearchSource.GITHUB not in sources
+    assert SearchSource.ECOSYSTEMS in sources

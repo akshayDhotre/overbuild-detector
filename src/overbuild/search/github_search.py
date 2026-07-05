@@ -3,8 +3,8 @@ from typing import cast
 
 import httpx
 
-from overbuild.api.models import SearchResult, SearchSource
-from overbuild.config import settings
+from overbuild.config import GITHUB_TOKEN
+from overbuild.models import SearchResult, SearchSource
 from overbuild.search.cache import get_cached, set_cached
 
 
@@ -29,8 +29,8 @@ async def search_github(query: str, language: str | None = None) -> list[SearchR
         search_query = f"{search_query} language:{language}"
 
     headers = {"Accept": "application/vnd.github+json"}
-    if settings.github_token:
-        headers["Authorization"] = f"Bearer {settings.github_token}"
+    if GITHUB_TOKEN:
+        headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
 
     async with httpx.AsyncClient(timeout=10.0) as client:
         response = await client.get(
